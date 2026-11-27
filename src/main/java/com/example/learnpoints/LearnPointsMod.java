@@ -3,8 +3,12 @@ package com.example.learnpoints;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -48,5 +52,60 @@ public class LearnPointsMod {
         CompoundTag oldData = event.getOriginal().getPersistentData();
         if (oldData.contains(LP_DATA_KEY))
             event.getEntity().getPersistentData().putInt(LP_DATA_KEY, oldData.getInt(LP_DATA_KEY));
+    }
+
+    @SubscribeEvent
+    public void onRegisterCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("lp")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("get")
+                        .then(Commands.argument("giocatore", EntityArgument.player())
+                                .executes(context -> {
+                                    ServerPlayer player = EntityArgument.getPlayer(context, "giocatore");
+                                    int total = player.getPersistentData().getInt(LP_DATA_KEY);
+                                    context.getSource().sendSuccess(
+                                            () -> Component.literal(player.getGameProfile().getName() + " ha " + total + " LP."),
+                                            false);
+                                    return 1;
+                                })))
+                .then(Commands.literal("add")
+                        .then(Commands.argument("giocatore", EntityArgument.player())
+                                .then(Commands.argument("quantita", IntegerArgumentType.integer(0))
+                                        .executes(context -> {
+                                            ServerPlayer player = EntityArgument.getPlayer(context, "giocatore");
+                                            int amount = IntegerArgumentType.getInteger(context, "quantita");
+                                            CompoundTag data = player.getPersistentData();
+                                            int total = data.getInt(LP_DATA_KEY) + amount;
+                                            data.putInt(LP_DATA_KEY, total);
+                                            context.getSource().sendSuccess(
+                                                    () -> Component.literal("Aggiunti " + amount + " LP a "
+                                                            + player.getGameProfile().getName() + ". Totale: " + total + " LP."),
+                                                    true);
+                                            return 1;
+                                        }))))
+                .then(Commands.literal("set")
+                        .then(Commands.argument("giocatore", EntityArgument.player())
+                                .then(Commands.argument("totale", IntegerArgumentType.integer(0))
+                                        .executes(context -> {
+                                            ServerPlayer player = EntityArgument.getPlayer(context, "giocatore");
+                                            int total = IntegerArgumentType.getInteger(context, "totale");
+                                            player.getPersistentData().putInt(LP_DATA_KEY, total);
+                                            context.getSource().sendSuccess(
+                                                    () -> Component.literal("LP di " + player.getGameProfile().getName()
+                                                            + " impostati a " + total + "."),
+                                                    true);
+                                            return 1;
+                                        }))))
+                .then(Commands.literal("reset")
+                        .then(Commands.argument("giocatore", EntityArgument.player())
+                                .executes(context -> {
+                                    ServerPlayer player = EntityArgument.getPlayer(context, "giocatore");
+                                    player.getPersistentData().putInt(LP_DATA_KEY, 0);
+                                    context.getSource().sendSuccess(
+                                            () -> Component.literal("LP di " + player.getGameProfile().getName()
+                                                    + " azzerati."),
+                                            true);
+                                    return 1;
+                                }))));
     }
 }
