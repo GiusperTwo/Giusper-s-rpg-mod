@@ -1,6 +1,7 @@
 package com.example.learnpoints;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.commands.Commands;
@@ -43,7 +44,11 @@ public class LearnPointsMod {
         // Il display name conserva traduzione e nome personalizzato della creatura.
         player.sendSystemMessage(Component.literal("Hai ucciso ")
                 .append(event.getEntity().getDisplayName())
-                .append(Component.literal("! +" + LP_PER_KILL + " LP | LP totali: " + total)));
+                .append(Component.literal("! "))
+                .append(Component.literal("+" + LP_PER_KILL + " LP").withStyle(ChatFormatting.GOLD))
+                .append(Component.literal(" | LP totali: "))
+                .append(Component.literal(String.valueOf(total)).withStyle(ChatFormatting.GOLD))
+                .append(Component.literal(" LP").withStyle(ChatFormatting.GOLD)));
     }
 
     @SubscribeEvent
